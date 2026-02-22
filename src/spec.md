@@ -2,125 +2,65 @@
 
 ## Current State
 
-This is a new Caffeine project with:
-- Basic React + TypeScript frontend scaffold
-- shadcn/ui components library installed
-- Internet Identity authentication setup
-- No backend APIs yet
-- No App.tsx component yet
-- No user interfaces built
+The application currently has:
+- **User authentication** via Internet Identity with role-based access control (Customer/Merchant/Admin roles defined)
+- **Profile setup page** that allows users to register as either Customer or Merchant only
+- **Customer interface** for browsing merchants, viewing products, placing orders, and managing cart
+- **Merchant interface** for managing products, shop settings, and viewing orders
+- **Admin panel pages** exist (AdminDashboard, AdminMerchantsPage, AdminOrdersPage, AdminPaymentsPage, AdminCustomersPage) with full functionality for managing merchants, customers, orders, payments, and analytics
+- **Payment integration** with Stripe for online payments and manual/COD payment options
+- **Backend components** include authorization, blob-storage, stripe, and http-outcalls
+
+**Critical Issue**: There is no way to register as an admin user. The ProfileSetupPage only offers Customer and Merchant role options. Admin users cannot be created through the current registration flow.
 
 ## Requested Changes (Diff)
 
 ### Add
-
-**Backend:**
-- User management with role-based access control (Customer, Merchant, Admin)
-- Merchant profile management (shop name, timings, contact info)
-- Product catalog system with categories (chicken, mutton, fish, eggs, etc.)
-- Product image storage using blob-storage
-- Order management with full lifecycle tracking
-- Payment processing supporting both online (Stripe) and cash-on-delivery
-- Order status transitions: Pending → Accepted → Out for Delivery → Completed
-
-**Frontend - Customer Interface:**
-- Browse all merchants in Upleta
-- View merchant profiles and shop timings
-- Browse products by merchant with filtering by category
-- Product cards showing name, price, quantity, category, image
-- Shopping cart functionality
-- Checkout flow with payment method selection (Online/Cash on Delivery)
-- Order history and tracking
-- User authentication (login required)
-
-**Frontend - Merchant Interface:**
-- Dashboard showing incoming orders
-- Product management (add/edit/remove products with images)
-- Shop timing configuration
-- Order acceptance/rejection
-- Order status updates (mark as out for delivery, completed)
-- View order details and customer info
-
-**Frontend - Admin Interface:**
-- Overview dashboard of all merchants and orders
-- View all transactions
-- Manage payment reconciliation for cash orders
-- Merchant approval/management
-- System-wide order monitoring
-
-**Authentication:**
-- Role-based access control using authorization component
-- Three roles: customer, merchant, admin
-- Protected routes based on user role
+- Admin role option in the ProfileSetupPage registration form with three role choices: Customer, Merchant, Admin
+- Admin secret code input field that is always visible on the registration form
+- Backend validation logic to verify the admin secret code (`RUHAAN040720`) when users select the Admin role
+- Frontend validation to prevent admin registration without the correct secret code
+- Visual distinction for the Admin role option in the registration UI
 
 ### Modify
-
-Nothing to modify (new project).
+- ProfileSetupPage component to include Admin as a third role option alongside Customer and Merchant
+- Registration form UI to display an admin code input field that is always visible
+- Backend `saveCallerUserProfile` function to validate the admin secret code before allowing admin role assignment
+- Form submission logic to pass the admin code to the backend for validation
 
 ### Remove
-
-Nothing to remove (new project).
+- Nothing needs to be removed
 
 ## Implementation Plan
 
-1. **Select Caffeine Components:**
-   - `authorization` - Role-based access control for customer/merchant/admin
-   - `blob-storage` - Product image storage
-   - `stripe` - Online payment processing
+1. **Backend Changes**:
+   - Modify the `saveCallerUserProfile` function signature to accept an optional `adminCode` parameter
+   - Add validation logic: if role is `#admin`, verify that the provided `adminCode` matches the hardcoded secret `RUHAAN040720`
+   - Trap with error message if admin code is incorrect or missing when admin role is selected
+   - Allow profile creation to proceed normally for Customer/Merchant roles (ignore adminCode parameter)
 
-2. **Backend API Generation:**
-   - User management with roles (customer, merchant, admin)
-   - Merchant profile CRUD (name, description, contact, shop timings, status)
-   - Product CRUD with fields: name, price, description, category, quantity, imageId, merchantId, availability
-   - Order management with: customerId, merchantId, items (productId, quantity, price), totalAmount, paymentMethod (online/cash), paymentStatus, orderStatus, timestamps
-   - Payment reconciliation for admin
-   - Query endpoints: list merchants, list products by merchant, list products by category, order history by customer, orders by merchant, all orders for admin
+2. **Frontend Changes - ProfileSetupPage**:
+   - Add Admin as a third RadioGroupItem option with appropriate icon (Shield or UserCog)
+   - Add a new Input field for "Admin Code" that is always visible in the form
+   - Update the role state type from `'customer' | 'merchant'` to `'customer' | 'merchant' | 'admin'`
+   - Modify form submission to include the adminCode value when calling saveCallerUserProfile
+   - Add client-side validation: show error toast if Admin role is selected but admin code field is empty
+   - Update visual design to clearly distinguish the admin option
 
-3. **Frontend Development:**
-   - Create App.tsx with routing and role-based navigation
-   - Build three separate interfaces:
-     - **Customer:** Home (merchant list) → Merchant page (products) → Cart → Checkout → Order history
-     - **Merchant:** Dashboard (orders) → Product management → Shop settings
-     - **Admin:** Dashboard → All orders → All merchants → Payment management
-   - Integrate Stripe payment flow for online payments
-   - Implement order status tracking UI
-   - Add product image upload using blob-storage
-   - Mobile-responsive design using Tailwind CSS
-   - Form validation and error handling
+3. **Backend Type Generation**:
+   - Regenerate `backend.d.ts` to reflect the updated `saveCallerUserProfile` function signature
 
-4. **Validation & Testing:**
-   - TypeScript type checking
-   - ESLint validation
-   - Build process verification
+4. **Testing**:
+   - Verify that Customer and Merchant registration still works without providing admin code
+   - Verify that Admin registration requires the exact code `RUHAAN040720`
+   - Verify that incorrect admin codes are rejected with appropriate error messages
+   - Verify that after successful admin registration, the user can access admin panel routes
 
 ## UX Notes
 
-**Mobile-First Design:**
-- All interfaces optimized for mobile browsers
-- Touch-friendly buttons and controls
-- Responsive layouts for various screen sizes
-- Bottom navigation for main sections
-
-**Customer Experience:**
-- Simple browse and order flow
-- Clear product images and pricing
-- Real-time order status updates
-- Order history easily accessible
-
-**Merchant Experience:**
-- Quick order notification and acceptance
-- Easy product management
-- Simple status update controls
-- Clear view of pending orders
-
-**Admin Experience:**
-- Comprehensive overview dashboard
-- Easy payment reconciliation for cash orders
-- Merchant and order monitoring tools
-- Transaction history and reporting
-
-**Payment Flow:**
-- Clear choice between online payment and cash on delivery
-- For online: Stripe integration with card payment
-- For cash: Order confirmed, admin marks as paid upon delivery
-- Payment status visible to all parties
+- The admin code field should be clearly labeled as "Admin Code (required for Admin role only)"
+- When a user selects the Admin role, show a subtle hint that the admin code is required
+- Error messages should be user-friendly: "Invalid admin code. Please check and try again." for incorrect codes
+- The admin code field should use type="password" to hide the input for security
+- The Admin role option should use a distinctive icon (Shield) and description ("Manage platform, merchants, and customers")
+- Form validation should happen both on client-side (immediate feedback) and server-side (security)

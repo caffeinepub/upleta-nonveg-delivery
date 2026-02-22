@@ -1,4 +1,4 @@
-import { ShoppingCart, User, Package, Settings, LayoutDashboard, LogOut, Store } from 'lucide-react';
+import { ShoppingCart, User, Package, Settings, LayoutDashboard, LogOut, Store, Users, CreditCard } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useInternetIdentity } from '../hooks/useInternetIdentity';
 import { useGetCallerUserProfile, useIsCallerAdmin } from '../hooks/useQueries';
@@ -131,6 +131,18 @@ export default function Header({ userType = 'customer' }: HeaderProps) {
                     <Link to="/admin/orders" className="cursor-pointer">
                       <Package className="mr-2 h-4 w-4" />
                       Orders
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin/payments" className="cursor-pointer">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Payments
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin/customers" className="cursor-pointer">
+                      <Users className="mr-2 h-4 w-4" />
+                      Customers
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>

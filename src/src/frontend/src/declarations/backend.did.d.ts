@@ -43,6 +43,13 @@ export interface OrderItem {
   'quantity' : bigint,
   'unitPrice' : bigint,
 }
+export interface OrderStats {
+  'pendingCount' : bigint,
+  'totalCount' : bigint,
+  'completedCount' : bigint,
+  'totalRevenue' : bigint,
+  'rejectedCount' : bigint,
+}
 export type OrderStatus = { 'pending' : null } |
   { 'out_for_delivery' : null } |
   { 'completed' : null } |
@@ -63,6 +70,11 @@ export interface Product {
   'category' : string,
   'priceInRupees' : bigint,
   'imageBlobId' : [] | [ExternalBlob],
+}
+export interface ProductSalesInfo {
+  'productId' : string,
+  'productName' : string,
+  'totalQuantity' : bigint,
 }
 export interface ShoppingItem {
   'productName' : string,
@@ -89,8 +101,15 @@ export interface TransformationOutput {
   'body' : Uint8Array,
   'headers' : Array<http_header>,
 }
-export interface UserProfile { 'name' : string, 'role' : string }
+export interface UserProfile {
+  'name' : string,
+  'role' : UserRole,
+  'isSuspended' : boolean,
+}
 export type UserRole = { 'admin' : null } |
+  { 'customer' : null } |
+  { 'merchant' : null };
+export type UserRole__1 = { 'admin' : null } |
   { 'user' : null } |
   { 'guest' : null };
 export interface _CaffeineStorageCreateCertificateResult {
@@ -128,7 +147,7 @@ export interface _SERVICE {
   '_caffeineStorageUpdateGatewayPrincipals' : ActorMethod<[], undefined>,
   '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
   'approveMerchant' : ActorMethod<[Principal], undefined>,
-  'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
+  'assignCallerUserRole' : ActorMethod<[Principal, UserRole__1], undefined>,
   'createCheckoutSession' : ActorMethod<
     [Array<ShoppingItem>, string, string],
     string
@@ -136,26 +155,46 @@ export interface _SERVICE {
   'createOrder' : ActorMethod<[Order], string>,
   'createProduct' : ActorMethod<[Product], string>,
   'deleteProduct' : ActorMethod<[string], undefined>,
+  'getAllCustomers' : ActorMethod<[], Array<[Principal, UserProfile]>>,
+  'getAllMerchants' : ActorMethod<[], Array<[Principal, MerchantProfile]>>,
   'getAllOrders' : ActorMethod<[], Array<Order>>,
   'getApprovedMerchants' : ActorMethod<[], Array<[Principal, MerchantProfile]>>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
-  'getCallerUserRole' : ActorMethod<[], UserRole>,
+  'getCallerUserRole' : ActorMethod<[], UserRole__1>,
+  'getCustomerOrderHistory' : ActorMethod<[Principal], Array<Order>>,
   'getCustomerOrders' : ActorMethod<[], Array<Order>>,
   'getMerchantOrders' : ActorMethod<[], Array<Order>>,
   'getMerchantProfile' : ActorMethod<[Principal], [] | [MerchantProfile]>,
+  'getOrderStatsByTimeRange' : ActorMethod<[Time, Time], OrderStats>,
   'getPendingCashPayments' : ActorMethod<[], Array<Order>>,
   'getProduct' : ActorMethod<[string], [] | [Product]>,
   'getProductsByMerchant' : ActorMethod<[Principal], Array<Product>>,
+  'getRecentOrders' : ActorMethod<[bigint], Array<Order>>,
   'getStripeSessionStatus' : ActorMethod<[string], StripeSessionStatus>,
+  'getTopSellingProducts' : ActorMethod<[bigint], Array<ProductSalesInfo>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
   'isStripeConfigured' : ActorMethod<[], boolean>,
+  'isUserSuspended' : ActorMethod<[Principal], boolean>,
   'registerOrUpdateMerchantProfile' : ActorMethod<[MerchantProfile], undefined>,
   'rejectMerchant' : ActorMethod<[Principal], undefined>,
-  'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'saveCallerUserProfile' : ActorMethod<
+    [UserProfile, [] | [string]],
+    undefined
+  >,
   'searchProductsByCategory' : ActorMethod<[string], Array<Product>>,
   'setStripeConfiguration' : ActorMethod<[StripeConfiguration], undefined>,
+  'suspendCustomer' : ActorMethod<[Principal], undefined>,
+  'suspendMerchant' : ActorMethod<[Principal], undefined>,
+  'suspendUser' : ActorMethod<[Principal], undefined>,
   'transform' : ActorMethod<[TransformationInput], TransformationOutput>,
+  'unsuspendCustomer' : ActorMethod<[Principal], undefined>,
+  'unsuspendMerchant' : ActorMethod<[Principal], undefined>,
+  'unsuspendUser' : ActorMethod<[Principal], undefined>,
+  'updateMerchantProfileAsAdmin' : ActorMethod<
+    [Principal, MerchantProfile],
+    undefined
+  >,
   'updateOrderStatus' : ActorMethod<[string, OrderStatus], undefined>,
   'updatePaymentStatus' : ActorMethod<[string, PaymentStatus], undefined>,
   'updateProduct' : ActorMethod<[Product], undefined>,

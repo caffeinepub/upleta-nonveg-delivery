@@ -6,12 +6,14 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group';
-import { Loader2, User, Store } from 'lucide-react';
+import { Loader2, User, Store, Shield } from 'lucide-react';
 import { toast } from 'sonner';
+import type { UserRole } from '../backend';
 
 export default function ProfileSetupPage() {
   const [name, setName] = useState('');
-  const [role, setRole] = useState<'customer' | 'merchant'>('customer');
+  const [role, setRole] = useState<'customer' | 'merchant' | 'admin'>('customer');
+  const [adminCode, setAdminCode] = useState('');
   const navigate = useNavigate();
   const saveProfile = useSaveCallerUserProfile();
 
@@ -23,16 +25,27 @@ export default function ProfileSetupPage() {
       return;
     }
 
+    if (role === 'admin' && !adminCode.trim()) {
+      toast.error('Please enter the admin code');
+      return;
+    }
+
     try {
       await saveProfile.mutateAsync({
-        name: name.trim(),
-        role,
+        profile: {
+          name: name.trim(),
+          role: role as UserRole,
+          isSuspended: false,
+        },
+        adminCode: role === 'admin' ? adminCode.trim() : null,
       });
       toast.success('Profile created successfully');
       
       // Navigate based on role
       if (role === 'merchant') {
         navigate({ to: '/settings' });
+      } else if (role === 'admin') {
+        navigate({ to: '/admin' });
       } else {
         navigate({ to: '/' });
       }
@@ -71,7 +84,7 @@ export default function ProfileSetupPage() {
               <Label>I am a *</Label>
               <RadioGroup
                 value={role}
-                onValueChange={(value) => setRole(value as 'customer' | 'merchant')}
+                onValueChange={(value) => setRole(value as 'customer' | 'merchant' | 'admin')}
                 disabled={saveProfile.isPending}
               >
                 <div className="flex items-center space-x-3 border border-border rounded-lg p-4 cursor-pointer hover:bg-accent/50 transition-colors">
@@ -109,7 +122,41 @@ export default function ProfileSetupPage() {
                     </div>
                   </Label>
                 </div>
+
+                <div className="flex items-center space-x-3 border border-border rounded-lg p-4 cursor-pointer hover:bg-accent/50 transition-colors">
+                  <RadioGroupItem value="admin" id="admin" />
+                  <Label
+                    htmlFor="admin"
+                    className="flex items-center gap-3 cursor-pointer flex-1"
+                  >
+                    <div className="bg-accent/20 text-accent p-2 rounded-lg">
+                      <Shield className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-medium">Admin</div>
+                      <div className="text-xs text-muted-foreground">
+                        Manage platform, merchants, and customers
+                      </div>
+                    </div>
+                  </Label>
+                </div>
               </RadioGroup>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="adminCode">Admin Code {role === 'admin' && '*'}</Label>
+              <Input
+                id="adminCode"
+                type="password"
+                value={adminCode}
+                onChange={(e) => setAdminCode(e.target.value)}
+                placeholder="Enter the admin code"
+                disabled={saveProfile.isPending}
+                className="h-11"
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter the admin code if you're registering as an admin
+              </p>
             </div>
 
             <Button

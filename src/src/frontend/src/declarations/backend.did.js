@@ -19,7 +19,7 @@ export const _CaffeineStorageRefillResult = IDL.Record({
   'success' : IDL.Opt(IDL.Bool),
   'topped_up_amount' : IDL.Opt(IDL.Nat),
 });
-export const UserRole = IDL.Variant({
+export const UserRole__1 = IDL.Variant({
   'admin' : IDL.Null,
   'user' : IDL.Null,
   'guest' : IDL.Null,
@@ -80,6 +80,16 @@ export const Product = IDL.Record({
   'priceInRupees' : IDL.Nat,
   'imageBlobId' : IDL.Opt(ExternalBlob),
 });
+export const UserRole = IDL.Variant({
+  'admin' : IDL.Null,
+  'customer' : IDL.Null,
+  'merchant' : IDL.Null,
+});
+export const UserProfile = IDL.Record({
+  'name' : IDL.Text,
+  'role' : UserRole,
+  'isSuspended' : IDL.Bool,
+});
 export const MerchantApprovalStatus = IDL.Variant({
   'pending' : IDL.Null,
   'approved' : IDL.Null,
@@ -94,13 +104,24 @@ export const MerchantProfile = IDL.Record({
   'openTime' : IDL.Nat,
   'contactPhone' : IDL.Text,
 });
-export const UserProfile = IDL.Record({ 'name' : IDL.Text, 'role' : IDL.Text });
+export const OrderStats = IDL.Record({
+  'pendingCount' : IDL.Nat,
+  'totalCount' : IDL.Nat,
+  'completedCount' : IDL.Nat,
+  'totalRevenue' : IDL.Nat,
+  'rejectedCount' : IDL.Nat,
+});
 export const StripeSessionStatus = IDL.Variant({
   'completed' : IDL.Record({
     'userPrincipal' : IDL.Opt(IDL.Text),
     'response' : IDL.Text,
   }),
   'failed' : IDL.Record({ 'error' : IDL.Text }),
+});
+export const ProductSalesInfo = IDL.Record({
+  'productId' : IDL.Text,
+  'productName' : IDL.Text,
+  'totalQuantity' : IDL.Nat,
 });
 export const StripeConfiguration = IDL.Record({
   'allowedCountries' : IDL.Vec(IDL.Text),
@@ -154,7 +175,7 @@ export const idlService = IDL.Service({
   '_caffeineStorageUpdateGatewayPrincipals' : IDL.Func([], [], []),
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
   'approveMerchant' : IDL.Func([IDL.Principal], [], []),
-  'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+  'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole__1], [], []),
   'createCheckoutSession' : IDL.Func(
       [IDL.Vec(ShoppingItem), IDL.Text, IDL.Text],
       [IDL.Text],
@@ -163,6 +184,16 @@ export const idlService = IDL.Service({
   'createOrder' : IDL.Func([Order], [IDL.Text], []),
   'createProduct' : IDL.Func([Product], [IDL.Text], []),
   'deleteProduct' : IDL.Func([IDL.Text], [], []),
+  'getAllCustomers' : IDL.Func(
+      [],
+      [IDL.Vec(IDL.Tuple(IDL.Principal, UserProfile))],
+      ['query'],
+    ),
+  'getAllMerchants' : IDL.Func(
+      [],
+      [IDL.Vec(IDL.Tuple(IDL.Principal, MerchantProfile))],
+      ['query'],
+    ),
   'getAllOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getApprovedMerchants' : IDL.Func(
       [],
@@ -170,7 +201,12 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
-  'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+  'getCallerUserRole' : IDL.Func([], [UserRole__1], ['query']),
+  'getCustomerOrderHistory' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Vec(Order)],
+      ['query'],
+    ),
   'getCustomerOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getMerchantOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getMerchantProfile' : IDL.Func(
@@ -178,6 +214,7 @@ export const idlService = IDL.Service({
       [IDL.Opt(MerchantProfile)],
       ['query'],
     ),
+  'getOrderStatsByTimeRange' : IDL.Func([Time, Time], [OrderStats], ['query']),
   'getPendingCashPayments' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getProduct' : IDL.Func([IDL.Text], [IDL.Opt(Product)], ['query']),
   'getProductsByMerchant' : IDL.Func(
@@ -185,7 +222,13 @@ export const idlService = IDL.Service({
       [IDL.Vec(Product)],
       ['query'],
     ),
+  'getRecentOrders' : IDL.Func([IDL.Nat], [IDL.Vec(Order)], ['query']),
   'getStripeSessionStatus' : IDL.Func([IDL.Text], [StripeSessionStatus], []),
+  'getTopSellingProducts' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Vec(ProductSalesInfo)],
+      ['query'],
+    ),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
       [IDL.Opt(UserProfile)],
@@ -193,19 +236,31 @@ export const idlService = IDL.Service({
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
   'isStripeConfigured' : IDL.Func([], [IDL.Bool], ['query']),
+  'isUserSuspended' : IDL.Func([IDL.Principal], [IDL.Bool], ['query']),
   'registerOrUpdateMerchantProfile' : IDL.Func([MerchantProfile], [], []),
   'rejectMerchant' : IDL.Func([IDL.Principal], [], []),
-  'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'saveCallerUserProfile' : IDL.Func([UserProfile, IDL.Opt(IDL.Text)], [], []),
   'searchProductsByCategory' : IDL.Func(
       [IDL.Text],
       [IDL.Vec(Product)],
       ['query'],
     ),
   'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
+  'suspendCustomer' : IDL.Func([IDL.Principal], [], []),
+  'suspendMerchant' : IDL.Func([IDL.Principal], [], []),
+  'suspendUser' : IDL.Func([IDL.Principal], [], []),
   'transform' : IDL.Func(
       [TransformationInput],
       [TransformationOutput],
       ['query'],
+    ),
+  'unsuspendCustomer' : IDL.Func([IDL.Principal], [], []),
+  'unsuspendMerchant' : IDL.Func([IDL.Principal], [], []),
+  'unsuspendUser' : IDL.Func([IDL.Principal], [], []),
+  'updateMerchantProfileAsAdmin' : IDL.Func(
+      [IDL.Principal, MerchantProfile],
+      [],
+      [],
     ),
   'updateOrderStatus' : IDL.Func([IDL.Text, OrderStatus], [], []),
   'updatePaymentStatus' : IDL.Func([IDL.Text, PaymentStatus], [], []),
@@ -226,7 +281,7 @@ export const idlFactory = ({ IDL }) => {
     'success' : IDL.Opt(IDL.Bool),
     'topped_up_amount' : IDL.Opt(IDL.Nat),
   });
-  const UserRole = IDL.Variant({
+  const UserRole__1 = IDL.Variant({
     'admin' : IDL.Null,
     'user' : IDL.Null,
     'guest' : IDL.Null,
@@ -284,6 +339,16 @@ export const idlFactory = ({ IDL }) => {
     'priceInRupees' : IDL.Nat,
     'imageBlobId' : IDL.Opt(ExternalBlob),
   });
+  const UserRole = IDL.Variant({
+    'admin' : IDL.Null,
+    'customer' : IDL.Null,
+    'merchant' : IDL.Null,
+  });
+  const UserProfile = IDL.Record({
+    'name' : IDL.Text,
+    'role' : UserRole,
+    'isSuspended' : IDL.Bool,
+  });
   const MerchantApprovalStatus = IDL.Variant({
     'pending' : IDL.Null,
     'approved' : IDL.Null,
@@ -298,13 +363,24 @@ export const idlFactory = ({ IDL }) => {
     'openTime' : IDL.Nat,
     'contactPhone' : IDL.Text,
   });
-  const UserProfile = IDL.Record({ 'name' : IDL.Text, 'role' : IDL.Text });
+  const OrderStats = IDL.Record({
+    'pendingCount' : IDL.Nat,
+    'totalCount' : IDL.Nat,
+    'completedCount' : IDL.Nat,
+    'totalRevenue' : IDL.Nat,
+    'rejectedCount' : IDL.Nat,
+  });
   const StripeSessionStatus = IDL.Variant({
     'completed' : IDL.Record({
       'userPrincipal' : IDL.Opt(IDL.Text),
       'response' : IDL.Text,
     }),
     'failed' : IDL.Record({ 'error' : IDL.Text }),
+  });
+  const ProductSalesInfo = IDL.Record({
+    'productId' : IDL.Text,
+    'productName' : IDL.Text,
+    'totalQuantity' : IDL.Nat,
   });
   const StripeConfiguration = IDL.Record({
     'allowedCountries' : IDL.Vec(IDL.Text),
@@ -355,7 +431,7 @@ export const idlFactory = ({ IDL }) => {
     '_caffeineStorageUpdateGatewayPrincipals' : IDL.Func([], [], []),
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
     'approveMerchant' : IDL.Func([IDL.Principal], [], []),
-    'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+    'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole__1], [], []),
     'createCheckoutSession' : IDL.Func(
         [IDL.Vec(ShoppingItem), IDL.Text, IDL.Text],
         [IDL.Text],
@@ -364,6 +440,16 @@ export const idlFactory = ({ IDL }) => {
     'createOrder' : IDL.Func([Order], [IDL.Text], []),
     'createProduct' : IDL.Func([Product], [IDL.Text], []),
     'deleteProduct' : IDL.Func([IDL.Text], [], []),
+    'getAllCustomers' : IDL.Func(
+        [],
+        [IDL.Vec(IDL.Tuple(IDL.Principal, UserProfile))],
+        ['query'],
+      ),
+    'getAllMerchants' : IDL.Func(
+        [],
+        [IDL.Vec(IDL.Tuple(IDL.Principal, MerchantProfile))],
+        ['query'],
+      ),
     'getAllOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
     'getApprovedMerchants' : IDL.Func(
         [],
@@ -371,12 +457,22 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
-    'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+    'getCallerUserRole' : IDL.Func([], [UserRole__1], ['query']),
+    'getCustomerOrderHistory' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Vec(Order)],
+        ['query'],
+      ),
     'getCustomerOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
     'getMerchantOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
     'getMerchantProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(MerchantProfile)],
+        ['query'],
+      ),
+    'getOrderStatsByTimeRange' : IDL.Func(
+        [Time, Time],
+        [OrderStats],
         ['query'],
       ),
     'getPendingCashPayments' : IDL.Func([], [IDL.Vec(Order)], ['query']),
@@ -386,7 +482,13 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(Product)],
         ['query'],
       ),
+    'getRecentOrders' : IDL.Func([IDL.Nat], [IDL.Vec(Order)], ['query']),
     'getStripeSessionStatus' : IDL.Func([IDL.Text], [StripeSessionStatus], []),
+    'getTopSellingProducts' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(ProductSalesInfo)],
+        ['query'],
+      ),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(UserProfile)],
@@ -394,19 +496,35 @@ export const idlFactory = ({ IDL }) => {
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
     'isStripeConfigured' : IDL.Func([], [IDL.Bool], ['query']),
+    'isUserSuspended' : IDL.Func([IDL.Principal], [IDL.Bool], ['query']),
     'registerOrUpdateMerchantProfile' : IDL.Func([MerchantProfile], [], []),
     'rejectMerchant' : IDL.Func([IDL.Principal], [], []),
-    'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'saveCallerUserProfile' : IDL.Func(
+        [UserProfile, IDL.Opt(IDL.Text)],
+        [],
+        [],
+      ),
     'searchProductsByCategory' : IDL.Func(
         [IDL.Text],
         [IDL.Vec(Product)],
         ['query'],
       ),
     'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
+    'suspendCustomer' : IDL.Func([IDL.Principal], [], []),
+    'suspendMerchant' : IDL.Func([IDL.Principal], [], []),
+    'suspendUser' : IDL.Func([IDL.Principal], [], []),
     'transform' : IDL.Func(
         [TransformationInput],
         [TransformationOutput],
         ['query'],
+      ),
+    'unsuspendCustomer' : IDL.Func([IDL.Principal], [], []),
+    'unsuspendMerchant' : IDL.Func([IDL.Principal], [], []),
+    'unsuspendUser' : IDL.Func([IDL.Principal], [], []),
+    'updateMerchantProfileAsAdmin' : IDL.Func(
+        [IDL.Principal, MerchantProfile],
+        [],
+        [],
       ),
     'updateOrderStatus' : IDL.Func([IDL.Text, OrderStatus], [], []),
     'updatePaymentStatus' : IDL.Func([IDL.Text, PaymentStatus], [], []),

@@ -42,9 +42,9 @@ export function useSaveCallerUserProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (profile: UserProfile) => {
+    mutationFn: async ({ profile, adminCode }: { profile: UserProfile; adminCode?: string | null }) => {
       if (!actor) throw new Error('Actor not available');
-      return actor.saveCallerUserProfile(profile);
+      return actor.saveCallerUserProfile(profile, adminCode ?? null);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUserProfile'] });
@@ -56,7 +56,7 @@ export function useGetCallerUserRole() {
   const { actor, isFetching: actorFetching } = useActor();
   const { identity } = useInternetIdentity();
 
-  return useQuery<UserRole>({
+  return useQuery({
     queryKey: ['currentUserRole', identity?.getPrincipal().toString()],
     queryFn: async () => {
       if (!actor) throw new Error('Actor not available');
@@ -393,5 +393,166 @@ export function useGetStripeSessionStatus(sessionId: string | null) {
       return actor.getStripeSessionStatus(sessionId);
     },
     enabled: !!actor && !actorFetching && !!sessionId,
+  });
+}
+
+// ============ Admin Queries ============
+
+export function useGetAllMerchants() {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery<Array<[Principal, MerchantProfile]>>({
+    queryKey: ['allMerchants'],
+    queryFn: async () => {
+      if (!actor) return [];
+      return actor.getAllMerchants();
+    },
+    enabled: !!actor && !actorFetching,
+  });
+}
+
+export function useGetAllCustomers() {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery<Array<[Principal, UserProfile]>>({
+    queryKey: ['allCustomers'],
+    queryFn: async () => {
+      if (!actor) return [];
+      return actor.getAllCustomers();
+    },
+    enabled: !!actor && !actorFetching,
+  });
+}
+
+export function useGetCustomerOrderHistory(customerId: Principal | null) {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery<Order[]>({
+    queryKey: ['customerOrderHistory', customerId?.toString()],
+    queryFn: async () => {
+      if (!actor || !customerId) return [];
+      return actor.getCustomerOrderHistory(customerId);
+    },
+    enabled: !!actor && !actorFetching && !!customerId,
+  });
+}
+
+export function useGetOrderStatsByTimeRange(startTime: bigint | null, endTime: bigint | null) {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery({
+    queryKey: ['orderStats', startTime?.toString(), endTime?.toString()],
+    queryFn: async () => {
+      if (!actor || startTime === null || endTime === null) return null;
+      return actor.getOrderStatsByTimeRange(startTime, endTime);
+    },
+    enabled: !!actor && !actorFetching && startTime !== null && endTime !== null,
+  });
+}
+
+export function useGetTopSellingProducts(limit: number) {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery({
+    queryKey: ['topSellingProducts', limit],
+    queryFn: async () => {
+      if (!actor) return [];
+      return actor.getTopSellingProducts(BigInt(limit));
+    },
+    enabled: !!actor && !actorFetching,
+  });
+}
+
+export function useGetRecentOrders(limit: number) {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery<Order[]>({
+    queryKey: ['recentOrders', limit],
+    queryFn: async () => {
+      if (!actor) return [];
+      return actor.getRecentOrders(BigInt(limit));
+    },
+    enabled: !!actor && !actorFetching,
+  });
+}
+
+export function useSuspendMerchant() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (merchant: Principal) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.suspendMerchant(merchant);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allMerchants'] });
+      queryClient.invalidateQueries({ queryKey: ['approvedMerchants'] });
+      queryClient.invalidateQueries({ queryKey: ['merchantProfile'] });
+    },
+  });
+}
+
+export function useUnsuspendMerchant() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (merchant: Principal) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.unsuspendMerchant(merchant);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allMerchants'] });
+      queryClient.invalidateQueries({ queryKey: ['approvedMerchants'] });
+      queryClient.invalidateQueries({ queryKey: ['merchantProfile'] });
+    },
+  });
+}
+
+export function useSuspendCustomer() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (customer: Principal) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.suspendCustomer(customer);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allCustomers'] });
+    },
+  });
+}
+
+export function useUnsuspendCustomer() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (customer: Principal) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.unsuspendCustomer(customer);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allCustomers'] });
+    },
+  });
+}
+
+export function useUpdateMerchantProfileAsAdmin() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ merchant, profile }: { merchant: Principal; profile: MerchantProfile }) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.updateMerchantProfileAsAdmin(merchant, profile);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allMerchants'] });
+      queryClient.invalidateQueries({ queryKey: ['approvedMerchants'] });
+      queryClient.invalidateQueries({ queryKey: ['merchantProfile'] });
+    },
   });
 }
