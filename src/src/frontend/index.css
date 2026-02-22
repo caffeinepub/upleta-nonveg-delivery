@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    /* Warm cream background, dark charcoal text */
+    --background: 0.97 0.02 65;
+    --foreground: 0.25 0.015 30;
+    /* Subtle off-white cards with shadow */
+    --card: 0.99 0.01 60;
+    --card-foreground: 0.25 0.015 30;
+    --popover: 0.99 0.01 60;
+    --popover-foreground: 0.25 0.015 30;
+    /* Terracotta/burnt orange primary - appetite-inducing */
+    --primary: 0.58 0.18 35;
+    --primary-foreground: 0.99 0.01 60;
+    /* Deep forest green secondary - fresh & natural */
+    --secondary: 0.45 0.12 155;
+    --secondary-foreground: 0.99 0.01 60;
+    /* Soft beige muted tones */
+    --muted: 0.92 0.015 55;
+    --muted-foreground: 0.48 0.02 40;
+    /* Warm amber accent */
+    --accent: 0.75 0.14 75;
+    --accent-foreground: 0.25 0.015 30;
+    /* Red for destructive actions */
+    --destructive: 0.55 0.22 25;
+    --destructive-foreground: 0.99 0.01 60;
+    --border: 0.88 0.01 50;
+    --input: 0.95 0.01 55;
+    --ring: 0.58 0.18 35;
+    /* Chart colors - warm food palette */
+    --chart-1: 0.58 0.18 35;
+    --chart-2: 0.45 0.12 155;
+    --chart-3: 0.75 0.14 75;
+    --chart-4: 0.65 0.16 15;
+    --chart-5: 0.52 0.14 120;
+    --sidebar: 0.99 0.01 60;
+    --sidebar-foreground: 0.25 0.015 30;
+    --sidebar-primary: 0.58 0.18 35;
+    --sidebar-primary-foreground: 0.99 0.01 60;
+    --sidebar-accent: 0.92 0.015 55;
+    --sidebar-accent-foreground: 0.25 0.015 30;
+    --sidebar-border: 0.88 0.01 50;
+    --sidebar-ring: 0.58 0.18 35;
+    /* Success state - green */
+    --success: 0.55 0.14 140;
+    --success-foreground: 0.99 0.01 60;
+    /* Warning state - amber */
+    --warning: 0.72 0.16 65;
+    --warning-foreground: 0.25 0.015 30;
+  }
+
+  .dark {
+    /* Dark charcoal background, warm cream text */
+    --background: 0.18 0.015 30;
+    --foreground: 0.95 0.01 55;
+    /* Slightly lighter cards for depth */
+    --card: 0.22 0.02 35;
+    --card-foreground: 0.95 0.01 55;
+    --popover: 0.25 0.02 35;
+    --popover-foreground: 0.95 0.01 55;
+    /* Lighter terracotta for dark mode */
+    --primary: 0.68 0.16 40;
+    --primary-foreground: 0.18 0.015 30;
+    /* Lighter green for dark mode */
+    --secondary: 0.58 0.12 160;
+    --secondary-foreground: 0.18 0.015 30;
+    /* Darker muted tones */
+    --muted: 0.28 0.02 35;
+    --muted-foreground: 0.68 0.02 45;
+    /* Warm amber accent for dark */
+    --accent: 0.65 0.12 70;
+    --accent-foreground: 0.95 0.01 55;
+    /* Softer red for dark mode */
+    --destructive: 0.58 0.18 25;
+    --destructive-foreground: 0.95 0.01 55;
+    --border: 0.32 0.02 35;
+    --input: 0.28 0.02 35;
+    --ring: 0.68 0.16 40;
+    --chart-1: 0.68 0.16 40;
+    --chart-2: 0.58 0.12 160;
+    --chart-3: 0.75 0.14 75;
+    --chart-4: 0.72 0.14 20;
+    --chart-5: 0.62 0.13 130;
+    --sidebar: 0.22 0.02 35;
+    --sidebar-foreground: 0.95 0.01 55;
+    --sidebar-primary: 0.68 0.16 40;
+    --sidebar-primary-foreground: 0.18 0.015 30;
+    --sidebar-accent: 0.28 0.02 35;
+    --sidebar-accent-foreground: 0.95 0.01 55;
+    --sidebar-border: 0.32 0.02 35;
+    --sidebar-ring: 0.68 0.16 40;
+    --success: 0.65 0.13 145;
+    --success-foreground: 0.18 0.015 30;
+    --warning: 0.78 0.15 68;
+    --warning-foreground: 0.18 0.015 30;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
